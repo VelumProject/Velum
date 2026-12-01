@@ -3,9 +3,9 @@
 # Third-party actions are pinned to commit SHAs (tag in the trailing comment).
 name: release
 
+# Runs only for version tags or by hand: the service is deployed from source, not from this image.
 on:
   push:
-    branches: [main]
     tags: ['v*']
   workflow_dispatch: {}
 

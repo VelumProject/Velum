@@ -88,10 +88,12 @@ jobs:
         run: |
           forge coverage --report summary --no-match-coverage '(test|script)/' | tee coverage.txt
           grep -E '^\| Total +\| 100\.00% .*\| 100\.00% .*\| 100\.00% .*\| 100\.00% ' coverage.txt
+      # 1% tolerance: fuzz tests report mean/median gas over random inputs, which drifts by a few hundred gas between
+      # machines; real regressions are far larger than that.
       - name: Gas snapshot unchanged (update with `forge snapshot` when intended)
         run: |
           set -o pipefail
-          forge snapshot --check 2>&1 | tee snapshot.log
+          forge snapshot --check --tolerance 1 2>&1 | tee snapshot.log
       - name: Publish the gas snapshot diff as an annotation (readable without signing in)
         if: failure()
         run: |
