@@ -78,7 +78,7 @@ curl https://runvelum.xyz/v1/models   # public, no key needed
 | Gateway, API, web app | ✅ Live at [runvelum.xyz](https://runvelum.xyz) |
 | Models | ✅ Nemotron 3.5 Lightning, Mistral Large 4, Nemotron 3.5 Embed, Qwen2.5 1.5B (free trial). See [/v1/models](https://runvelum.xyz/v1/models) |
 | Docs and public status | ✅ [/docs](https://runvelum.xyz/docs/) · [/status](https://runvelum.xyz/status) |
-| Contracts on Robinhood Chain | 🔜 Not deployed yet. Wallet sign in, deposits, staking and on chain receipts go live with them |
+| Contracts on Elysium | 🔜 Not deployed yet. Wallet sign in, deposits, staking and on chain receipts go live with them |
 | Contract audit | 🔜 Not audited yet |
 
 ## Architecture

@@ -56,7 +56,8 @@ interface TokenInfo {
 }
 
 // Fixed listing details: only the CA is edited in the admin UI.
-const CHAIN = { chain_id: 4663, chain_name: 'Robinhood Chain', explorer_url: 'https://robinhoodchain.blockscout.com' };
+// Elysium (Kinetiq's Hyperliquid L2): mainnet chain ID 99901, HYPE gas, settles to HyperEVM.
+const CHAIN = { chain_id: 99901, chain_name: 'Elysium', explorer_url: 'https://elysium.kinetiq.xyz/explorer' };
 
 /** The token CA shown on the public site. Owner-only to change; every change is audited. */
 function TokenCa({ me }: { me: AdminMe }) {

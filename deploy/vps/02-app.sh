@@ -55,7 +55,7 @@ EOF
 # ADMIN_BOOTSTRAP=
 #
 # Chains, JSON array. Example for one chain:
-# CHAINS=[{"chainId":<id>,"name":"Robinhood Chain","rpcUrls":["https://<rpc>"],"confirmations":12,"blockTimeMs":250}]
+# CHAINS=[{"chainId":99901,"name":"Elysium","rpcUrls":["https://<rpc>"],"confirmations":12,"blockTimeMs":250}]
 EOF
   chmod 600 /etc/velum/operator.env
 fi

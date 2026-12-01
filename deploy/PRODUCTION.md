@@ -25,7 +25,7 @@ Edit `/etc/velum/operator.env` di VPS (`nano /etc/velum/operator.env`). Jangan t
    Setelah diisi, model Claude (Opus/Sonnet/Haiku 5.5) otomatis aktif saat seed dijalankan ulang.
 2. **`ADMIN_BOOTSTRAP`**: alamat wallet kamu untuk masuk `/admin`, contoh `0xAbc...:owner`.
 3. **`CHAINS`**: setelah kontrak di-deploy (lihat bawah), contoh:
-   `CHAINS=[{"chainId":4663,"name":"Robinhood Chain","rpcUrls":["https://rpc.mainnet.chain.robinhood.com"],"confirmations":12,"blockTimeMs":250}]`
+   `CHAINS=[{"chainId":99901,"name":"Elysium","rpcUrls":["https://rpc.elysium.kinetiq.xyz"],"confirmations":20,"blockTimeMs":100}]`
 
 Lalu jalankan ulang seed dan restart:
 ```bash
@@ -38,27 +38,27 @@ cd /opt/velum/current && set -a && . /etc/velum/velum.env && . /etc/velum/db.env
 
 ---
 
-## Kontrak di Robinhood Chain (kamu yang menjalankan)
+## Kontrak di Elysium (kamu yang menjalankan)
 
-Data chain (dari sumber pihak ketiga, **cocokkan dengan dokumentasi resmi Robinhood**): chain ID **4663**, RPC `https://rpc.mainnet.chain.robinhood.com`, explorer `robinhoodchain.blockscout.com`, gas dalam ETH.
+Elysium adalah Layer 2 milik Kinetiq untuk Hyperliquid (Arbitrum Orbit, settle ke HyperEVM chain 999), jaringan yang didukung GMGN. Data chain (dari sumber pihak ketiga, **cocokkan dengan dokumentasi resmi Kinetiq**): chain ID **99901** (testnet 99801), RPC `https://rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/explorer`, gas dalam **HYPE**, blok sekitar 100 ms. Jangan tertukar dengan "Elysium Chain" lama (chain ID 1339), jaringan lain yang tidak berhubungan.
 
-Skrip: `deploy/robinhood/deploy-contracts.sh`. Private key diketik ke prompt forge sendiri, tidak disimpan. Skrip menjalankan simulasi dulu dan baru broadcast setelah kamu ketik `YES`.
+Skrip: `deploy/elysium/deploy-contracts.sh`. Private key diketik ke prompt forge sendiri, tidak disimpan. Skrip menjalankan simulasi dulu dan baru broadcast setelah kamu ketik `YES`.
 
 Yang dibutuhkan:
 
 | Variabel | Isi |
 |---|---|
 | `SAFE` | Alamat multisig Safe kamu. Seluruh supply token, treasury, dan semua role admin jatuh ke sini. |
-| `STABLE` | Alamat USDC (atau stablecoin lain) di Robinhood Chain. Cek di explorer / daftar resmi Circle. |
+| `STABLE` | Alamat stablecoin (mis. USDC) di Elysium. Cek di explorer Elysium. |
 | `DEX_ROUTER` | Router bergaya **Uniswap V2** (`swapExactTokensForTokens`). |
 | `TWAP_ORACLE` | Kontrak dengan `consult(tokenIn, amountIn, tokenOut)`. |
 
-> ⚠️ **Penghambat:** sumber yang ada menyebut DEX utama Robinhood Chain adalah **Uniswap V3**, sementara BuybackBurner Velum butuh router bergaya V2 dan oracle TWAP khusus. README project ini sendiri mencatat adapter TWAP production "masih harus dipilih per chain". Artinya perlu kontrak adapter V3 baru (dan diaudit) sebelum buyback-burn bisa dipakai. Ini keputusan teknis yang harus diambil sebelum deploy.
+> ⚠️ **Cek DEX dulu:** BuybackBurner Velum butuh router bergaya **Uniswap V2** dan oracle TWAP khusus. Kinetiq menyebut token di Elysium diperdagangkan lewat AMM long-tail lalu PropAMM; pastikan ada router bergaya V2 di Elysium, atau siapkan kontrak adapter (dan audit) sebelum buyback-burn dipakai. README project ini sendiri mencatat adapter TWAP production "masih harus dipilih per chain".
 >
 > ⚠️ **Kontrak belum diaudit** (dicatat di README project). Untuk token yang dijual ke publik, audit sangat disarankan.
 
 Setelah deploy:
-1. Kirim file `contracts/deployments/4663.json` ke VPS: `/opt/velum/current/contracts/deployments/`.
+1. Kirim file `contracts/deployments/99901.json` ke VPS: `/opt/velum/current/contracts/deployments/`.
 2. Isi `CHAINS`, jalankan ulang seed (perintah di atas).
 3. Dari Safe: jalankan langkah konfigurasi yang di chain lokal dilakukan otomatis: `treasury.grantRole(BUYBACK_ROLE, keeper)`, `treasury.configureBuyback(...)`, `treasury.configureBurn(...)`, `router402.setAcceptedToken(STABLE, true)`.
 4. Service on-chain (`indexer`, `sweeper`, `keeper`) butuh private key hot wallet (`SWEEPER_PRIVATE_KEY`, `GAS_FUNDER_PRIVATE_KEY`, `KEEPER_PRIVATE_KEY`) yang **kamu** isi di `/etc/velum/operator.env`, lalu `systemctl enable --now velum@indexer velum@sweeper velum@keeper` (beri tiap service file port metrics: `printf 'METRICS_PORT=9475\n' > /etc/velum/indexer.env`, 9476 sweeper, 9477 keeper).

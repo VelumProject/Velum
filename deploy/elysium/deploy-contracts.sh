@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Deploy the Velum contract set to Robinhood Chain. RUN THIS YOURSELF, from your own machine, with your own wallet.
+# Deploy the Velum contract set to Elysium (Kinetiq, chain 99901). RUN THIS YOURSELF, from your own machine, with your own wallet.
 # The deployer private key is typed into forge's own prompt (--interactives 1): it is never stored or passed on.
 #
 # Required env (see README.md in this folder):
-#   RPC_URL      Robinhood Chain RPC
+#   RPC_URL      Elysium RPC, e.g. https://rpc.elysium.kinetiq.xyz
 #   SAFE         your multisig (Safe) address: owns the token supply, treasury and every admin role
-#   STABLE       the stablecoin users pay with (e.g. USDC on Robinhood Chain)
+#   STABLE       the stablecoin users pay with (e.g. USDC on Elysium)
 #   DEX_ROUTER   UniswapV2-style router used by the BuybackBurner
 #   TWAP_ORACLE  TWAP oracle implementing ITwapOracle
 # Optional: SWEEPER POSTER COMMITTER KEEPER SETTLER (hot-wallet addresses; default = deployer),

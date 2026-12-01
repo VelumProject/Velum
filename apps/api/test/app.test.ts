@@ -259,7 +259,7 @@ describe('admin flow', () => {
     expect((await get('/api/admin/me', cookie)).json().role).toBe('owner');
 
     expect((await get('/api/token')).json()).toEqual({ token: null });
-    const ca = { address: `0x${'ab'.repeat(20)}`, chain_id: 4663, chain_name: 'Robinhood Chain', explorer_url: 'https://explorer.example' };
+    const ca = { address: `0x${'ab'.repeat(20)}`, chain_id: 99901, chain_name: 'Elysium', explorer_url: 'https://explorer.example' };
     expect((await app.inject({ method: 'PUT', url: '/api/admin/token', payload: ca, headers: { origin: ORIGIN } })).statusCode).toBe(401); // not signed in
     const bad = await app.inject({ method: 'PUT', url: '/api/admin/token', payload: { ...ca, address: '0x123' }, headers: { origin: ORIGIN, cookie } });
     expect(bad.statusCode).toBe(400);
