@@ -1,0 +1,25 @@
+{
+  "name": "@gw/onchain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/auth": "workspace:*",
+    "@gw/chain": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/media": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "viem": "2.58.6"
+  }
+}

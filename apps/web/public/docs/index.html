@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<meta name="referrer" content="no-referrer" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<title>Velum API docs</title>
+<meta name="description" content="Velum API documentation: OpenAI-compatible chat and embeddings, public model list, privacy guarantees, status and token contract." />
+<style>
+  :root { --bg: #1e2126; --panel: #24272e; --line: rgba(242,243,245,.12); --text: #d6d9df; --muted: #8d929c; --white: #f2f3f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main, footer { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  header a.brand { color: var(--white); text-decoration: none; font-size: 20px; letter-spacing: -0.03em; }
+  nav a { color: var(--muted); margin-left: 18px; text-decoration: none; font-size: 14px; }
+  nav a:hover, a:hover { color: var(--white); }
+  h1 { color: var(--white); font-weight: 300; font-size: 44px; letter-spacing: -0.04em; margin: 44px 0 10px; }
+  h2 { color: var(--white); font-weight: 400; font-size: 24px; letter-spacing: -0.02em; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { color: var(--white); font-weight: 500; font-size: 16px; margin: 24px 0 6px; }
+  a { color: var(--white); }
+  code { font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--white); }
+  pre { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; overflow-x: auto; }
+  pre code { font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .muted { color: var(--muted); }
+  .ssr-ca { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; }
+  footer { padding: 40px 22px 60px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">velum</a>
+  <nav><a href="/">Home</a><a href="/v1/models">Models</a><a href="/api/status">Status</a><a href="/api/openapi.json">OpenAPI</a><a href="https://x.com/runvelum">X</a></nav>
+</header>
+<main>
+  <h1>API documentation</h1>
+  <p>Velum is an OpenAI-compatible AI gateway. You keep your existing OpenAI SDK and change one thing: the base URL. Velum rebuilds every request from an allow-list of fields and sends it under a pooled platform key, so your IP, cookies, user agent and account never reach the model provider.</p>
+  {{httpInclude "/api/token/snippet"}}
+
+  <h2>Quick start</h2>
+  <p>Base URL: <code>https://runvelum.xyz/v1</code></p>
+  <h3>curl</h3>
+<pre><code>curl https://runvelum.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $VELUM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"nvidia/nemotron-3.5-lightning-30b-a3b","messages":[{"role":"user","content":"Hello"}]}'</code></pre>
+  <h3>Python (OpenAI SDK)</h3>
+<pre><code>from openai import OpenAI
+client = OpenAI(base_url="https://runvelum.xyz/v1", api_key="YOUR_VELUM_KEY")
+r = client.chat.completions.create(
+    model="nvidia/nemotron-3.5-lightning-30b-a3b",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+print(r.choices[0].message.content)</code></pre>
+  <h3>Node (OpenAI SDK)</h3>
+<pre><code>import OpenAI from "openai";
+const client = new OpenAI({ baseURL: "https://runvelum.xyz/v1", apiKey: process.env.VELUM_API_KEY });
+const r = await client.chat.completions.create({
+  model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+  messages: [{ role: "user", content: "Hello" }],
+});
+console.log(r.choices[0].message.content);</code></pre>
+
+  <h2>Access</h2>
+  <ul>
+    <li><strong>Free trial</strong>: try the trial model from the <a href="/#try">homepage playground</a>, no wallet or key needed (daily limits apply).</li>
+    <li><strong>API keys</strong>: created in the <a href="/console">console</a> after a wallet sign-in. Keys can carry a spend cap, rate limits, an expiry, a model allow-list and an IP allow-list.</li>
+    <li class="muted">Wallet sign-in and stablecoin deposits open when the $VELUM contracts are live on Robinhood Chain.</li>
+  </ul>
+
+  <h2>Models</h2>
+  <p>The live list, with context sizes and prices per 1M tokens, is public: <a href="/v1/models"><code>GET /v1/models</code></a> (no key needed). 24-hour success rates per model are on <a href="/api/status"><code>/api/status</code></a>.</p>
+
+  <h2>Endpoints</h2>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>What it does</th></tr>
+    <tr><td>GET</td><td><code>/v1/models</code></td><td>Model catalog with prices (public).</td></tr>
+    <tr><td>POST</td><td><code>/v1/chat/completions</code></td><td>Chat, OpenAI format. <code>stream: true</code> for server-sent events; tools supported.</td></tr>
+    <tr><td>POST</td><td><code>/v1/embeddings</code></td><td>Embeddings, OpenAI format. Optional <code>input_type</code>: <code>query</code> (default) or <code>passage</code>.</td></tr>
+    <tr><td>POST</td><td><code>/v1/outgoing</code></td><td>Returns the exact request the provider would receive, after redaction. Nothing is sent and nothing is charged.</td></tr>
+    <tr><td>POST</td><td><code>/v1/trial/session</code></td><td>Starts a free-trial session (cookie) for the playground.</td></tr>
+    <tr><td>GET</td><td><code>/api/status</code></td><td>Public status: running build, service health, models, providers, retention evidence.</td></tr>
+    <tr><td>GET</td><td><code>/api/token</code></td><td>The $VELUM contract address and chain, as shown on the site.</td></tr>
+    <tr><td>GET</td><td><code>/api/openapi.json</code></td><td>OpenAPI 3.1 description of the console API.</td></tr>
+  </table>
+
+  <h2>Billing</h2>
+  <p>Each call first reserves its worst-case cost (from a tokenizer per model family and your key's spend cap), then settles what was actually used and releases the rest in the same step. A dropped stream bills only the tokens that reached you; a call that fails upstream bills nothing. Every response carries receipt headers with the call id and the charged amount.</p>
+
+  <h2>Privacy</h2>
+  <ul>
+    <li>Prompts and completions are held in memory while answering and are not stored.</li>
+    <li>Call metadata (model, token counts, cost) is deleted after 30 days; the oldest row and the last purge run are published on <a href="/api/status">/api/status</a>.</li>
+    <li>The provider sees a request from Velum under a pooled key: no client IP, user agent, cookies or account.</li>
+  </ul>
+
+  <h2>Errors</h2>
+  <p>Errors use the OpenAI envelope: <code>{"error": {"message", "type", "param", "code"}}</code>. Common codes: <code>invalid_api_key</code> (401), <code>model_not_found</code> (404), <code>insufficient_balance</code> (402), <code>rate_limited</code> (429), <code>upstream_rejected</code> (4xx from the provider, not charged).</p>
+</main>
+<footer>Velum · <a href="/">runvelum.xyz</a> · <a href="https://x.com/runvelum">@runvelum</a></footer>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "name": "@gw/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev:stack": "tsx src/devstack.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/anon": "workspace:*",
+    "@gw/api": "workspace:*",
+    "@gw/auth": "workspace:*",
+    "@gw/chain": "workspace:*",
+    "@gw/economy": "workspace:*",
+    "@gw/gateway": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/media": "workspace:*",
+    "@gw/mock-provider": "workspace:*",
+    "@gw/observability": "workspace:*",
+    "@gw/onchain": "workspace:*",
+    "@gw/pricing": "workspace:*",
+    "@gw/privacy": "workspace:*",
+    "@gw/providers": "workspace:*",
+    "@gw/queue": "workspace:*",
+    "@gw/router": "workspace:*",
+    "@gw/seed": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "@gw/transparency": "workspace:*",
+    "viem": "2.58.6"
+  }
+}

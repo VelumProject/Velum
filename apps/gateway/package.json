@@ -1,0 +1,37 @@
+{
+  "name": "@gw/gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@gw/anon": "workspace:*",
+    "@gw/auth": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/media": "workspace:*",
+    "@gw/queue": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/observability": "workspace:*",
+    "@gw/pricing": "workspace:*",
+    "@gw/privacy": "workspace:*",
+    "@gw/providers": "workspace:*",
+    "@gw/router": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "@gw/transparency": "workspace:*",
+    "fastify": "^5.12.8",
+    "ioredis": "^6.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@gw/mock-provider": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "fast-check": "^4.11.0"
+  }
+}

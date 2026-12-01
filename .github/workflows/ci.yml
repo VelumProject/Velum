@@ -1,0 +1,105 @@
+# Quality gate for every push / PR. Third-party actions are pinned to commit SHAs (tag in the comment).
+#   checks    lint (boundaries + image pins), typecheck, ABI freshness
+#   test      every unit + integration test against REAL Postgres / Redis / S3 (Testcontainers), Anvil chain
+#             tests, the end-to-end flow and the 500-stream load test, then ledger invariants
+#   contracts forge fmt, tests (unit / fuzz / invariant), 100% coverage gate, gas snapshot, Slither
+#   image     reproducible image build (twice, digests must match); pushing + publishing the digest is release.yml
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  FOUNDRY_VERSION: v1.10.1
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - name: ABIs are generated from the current contracts
+        run: pnpm contracts:build && git diff --exit-code packages/chain/src/abis.ts
+      - run: pnpm typecheck
+      - name: Web app production build
+        run: pnpm --filter @gw/web build
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - name: Compile contracts (artifacts for the Anvil tests)
+        run: pnpm contracts:build
+      - name: All tests on real Postgres + Redis + S3 (Testcontainers), Anvil, e2e, 500 concurrent streams
+        env:
+          LOAD_STREAMS: '500'
+        run: |
+          sudo sysctl -w net.core.somaxconn=4096
+          pnpm test:integration
+
+  contracts:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: forge fmt --check
+      - run: forge test -vv
+      - name: 100% line / statement / branch / function coverage on src/
+        run: |
+          forge coverage --report summary --no-match-coverage '(test|script)/' | tee coverage.txt
+          grep -E '^\| Total +\| 100\.00% .*\| 100\.00% .*\| 100\.00% .*\| 100\.00% ' coverage.txt
+      - name: Gas snapshot unchanged (update with `forge snapshot` when intended)
+        run: forge snapshot --check
+      - uses: crytic/slither-action@4fd765aeef19915d04ddf0be90c2930036a774d8 # v0.4.1
+        with:
+          target: contracts
+          fail-on: medium
+          slither-args: --filter-paths "node_modules|test/|script/"
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: node scripts/pin-images.mjs --check
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build twice without cache; digests must be identical
+        run: |
+          epoch=$(git log -1 --format=%ct)
+          for i in 1 2; do
+            docker buildx build --no-cache --build-arg SOURCE_DATE_EPOCH=$epoch --build-arg BUILD_SHA=${{ github.sha }} \
+              --output type=oci,dest=/tmp/img$i.tar,rewrite-timestamp=true --metadata-file /tmp/meta$i.json .
+          done
+          d1=$(jq -r '."containerimage.digest"' /tmp/meta1.json); d2=$(jq -r '."containerimage.digest"' /tmp/meta2.json)
+          echo "digest: $d1"; test "$d1" = "$d2"

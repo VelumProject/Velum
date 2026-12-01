@@ -1,0 +1,39 @@
+{
+  "name": "gw-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "node scripts/check-boundaries.mjs && node scripts/pin-images.mjs --check",
+    "images:pin": "node scripts/pin-images.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "test:integration": "node scripts/test-integration.mjs",
+    "e2e": "pnpm --filter @gw/e2e start",
+    "dev:stack": "pnpm --filter @gw/e2e dev:stack",
+    "dev:web": "pnpm --filter @gw/web dev",
+    "invariants": "pnpm --filter @gw/worker run invariants",
+    "load": "k6 run load/chat-stream.js",
+    "contracts:build": "pnpm --filter @gw/contracts build:sol && node contracts/scripts/export-abis.mjs",
+    "contracts:test": "pnpm --filter @gw/contracts test:sol",
+    "contracts:coverage": "pnpm --filter @gw/contracts coverage:sol",
+    "contracts:deploy:local": "cd contracts && forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast",
+    "db:generate": "pnpm --filter @gw/db run generate",
+    "db:migrate": "pnpm --filter @gw/db run migrate",
+    "db:seed": "pnpm --filter @gw/seed run seed"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "3.1176.0",
+    "@types/node": "^26.6.11",
+    "testcontainers": "^11.14.0",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@gw/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./queues": "./src/queues.ts"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "invariants": "tsx src/cli/invariants.ts",
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/auth": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/router": "workspace:*",
+    "@gw/providers": "workspace:*",
+    "@gw/pricing": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/media": "workspace:*",
+    "@gw/queue": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/observability": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "@gw/transparency": "workspace:*",
+    "bullmq": "^6.7.10",
+    "ioredis": "^6.1.0",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  }
+}

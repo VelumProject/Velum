@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "contracts"
+
+allowBuilds:
+  esbuild: true
+  protobufjs: true
+  msgpackr-extract: true
+  # optional native speedups pulled in by testcontainers (ssh transport): not needed, never built
+  cpu-features: false
+  ssh2: false

@@ -1,0 +1,9 @@
+{
+  "docker/dockerfile:1": "sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183",
+  "node:24-alpine": "sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5",
+  "postgres:16-alpine": "sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+  "redis:7-alpine": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+  "ghcr.io/foundry-rs/foundry:stable": "sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46",
+  "chrislusf/seaweedfs:latest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+  "amazon/aws-cli:latest": "sha256:ada60c30ec4b9883051944b5bdc75a4cf3f7efd848b5e106a70bb4bdef373aa0"
+}

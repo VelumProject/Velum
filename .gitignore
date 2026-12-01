@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+.env
+*.log
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lcov.info
+apps/web/public/devstack.json
+
+# local only, never published
+marketing/

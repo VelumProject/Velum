@@ -1,0 +1,20 @@
+{
+  "name": "@gw/transparency",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/db": "workspace:*",
+    "@gw/observability": "workspace:*",
+    "@gw/queue": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  }
+}

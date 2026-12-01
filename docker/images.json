@@ -1,0 +1,9 @@
+[
+  "docker/dockerfile:1",
+  "node:24-alpine",
+  "postgres:16-alpine",
+  "redis:7-alpine",
+  "ghcr.io/foundry-rs/foundry:stable",
+  "chrislusf/seaweedfs:latest",
+  "amazon/aws-cli:latest"
+]

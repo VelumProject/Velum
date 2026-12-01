@@ -1,0 +1,9 @@
+﻿{
+  "identities": [
+    {
+      "name": "gw-dev",
+      "credentials": [{ "accessKey": "gwdev", "secretKey": "gwdev-s3-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+# Local dev stack. All secrets below are DEV-ONLY placeholders.
+# `docker compose up` -> infra + one-shot migrate/seed + all services.
+
+x-app-env: &app-env
+  NODE_ENV: development
+  LOG_LEVEL: info
+  BUILD_SHA: dev
+  DATABASE_URL: postgres://gw:gw@postgres:5432/gw
+  REDIS_URL: redis://redis:6379
+  KMS_PROVIDER: local
+  # 32 random bytes, base64. DEV ONLY.
+  KMS_LOCAL_MASTER_KEY: "ZGV2LW9ubHktbWFzdGVyLWtleS0zMi1ieXRlcy0hISE="
+  HMAC_PEPPER: "ZGV2LW9ubHktaG1hYy1wZXBwZXItMzItYnl0ZXMtISEh"
+  METRICS_PORT: "9464"
+  BRAND_NAME: ${BRAND_NAME:-Gateway}
+  BRAND_TICKER: ${BRAND_TICKER:-TKN}
+  API_KEY_PREFIX: ${API_KEY_PREFIX:-gw}
+  # Where the (future) web app is served; SIWE messages must name this domain/origin.
+  SIWE_DOMAIN: ${SIWE_DOMAIN:-localhost:3000}
+  APP_ORIGINS: ${APP_ORIGINS:-http://localhost:3000}
+  # Media results: client-side AES-256-GCM before upload; the retention purge deletes undownloaded objects after
+  # 1 day (a bucket lifecycle rule is only a backstop). DEV ONLY credentials (docker/seaweedfs-s3.json).
+  S3_ENDPOINT: http://s3:8333
+  S3_BUCKET: media
+  S3_ACCESS_KEY_ID: gwdev
+  S3_SECRET_ACCESS_KEY: gwdev-s3-secret
+  # SeaweedFS SSE-S3 support depends on its version: off in dev; use AES256 on any backend that supports it.
+  S3_SSE: none
+  # Anvil dev account #1 as initial owner (TOTP enrolled on first admin login). DEV ONLY.
+  ADMIN_BOOTSTRAP: ${ADMIN_BOOTSTRAP:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8:owner}
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment: *app-env
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_USER: gw
+      POSTGRES_PASSWORD: gw
+      POSTGRES_DB: gw
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gw -d gw"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  # Two independent local EVM chains (stand-ins for two L2s).
+  anvil-a:
+    image: ghcr.io/foundry-rs/foundry:stable@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--port", "8545", "--chain-id", "31337", "--block-time", "1"]
+    ports: ["8545:8545"]
+  anvil-b:
+    image: ghcr.io/foundry-rs/foundry:stable@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--port", "8545", "--chain-id", "31338", "--block-time", "2"]
+    ports: ["8546:8545"]
+
+  # S3-compatible object store (MinIO's community images are no longer publicly pullable).
+  s3:
+    image: chrislusf/seaweedfs:latest@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports: ["8333:8333"]
+    volumes: ["s3data:/data", "./docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro"]
+  s3-init:
+    image: amazon/aws-cli:latest@sha256:ada60c30ec4b9883051944b5bdc75a4cf3f7efd848b5e106a70bb4bdef373aa0
+    depends_on: [s3]
+    environment:
+      AWS_ACCESS_KEY_ID: gwdev
+      AWS_SECRET_ACCESS_KEY: gwdev-s3-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      /bin/sh -c "
+      until aws --endpoint-url http://s3:8333 s3api list-buckets >/dev/null 2>&1; do sleep 1; done;
+      aws --endpoint-url http://s3:8333 s3api create-bucket --bucket media || true;
+      aws --endpoint-url http://s3:8333 s3api put-bucket-lifecycle-configuration --bucket media
+        --lifecycle-configuration '{\"Rules\":[{\"ID\":\"expire-1d\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"\"},\"Expiration\":{\"Days\":1}}]}' || true;
+      "
+
+  mock-provider:
+    <<: *app
+    depends_on: []
+    command: ["pnpm", "--filter", "@gw/mock-provider", "start"]
+    environment:
+      <<: *app-env
+      MOCK_PROVIDER_PORT: "8090"
+      # Also acts as a mock TEE host (GET /v1/attestation). Public DEV seed = sha256("gw-dev-mock-tee-attestation-root").
+      MOCK_ATTESTATION_SEED: "b68ddb65fdad847236eccf0382e8f7dfcd2a4c4625c4684b0dda604f5a439dcb"
+      MOCK_TEE_MEASUREMENT: "fa4f107825f7322fa47d1375e09657bac083bb6e02e9242178e502b10cf23c6d"
+    ports: ["8090:8090"]
+
+  # Deploys the contract set to anvil-a and (re)writes contracts/deployments/31337.json.
+  # Needs `pnpm install` on the host first (Solidity deps come from node_modules, see foundry.toml).
+  contracts-deploy:
+    image: ghcr.io/foundry-rs/foundry:stable@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46
+    working_dir: /repo/contracts
+    volumes: ["./:/repo"]
+    entrypoint: ["forge", "script", "script/Deploy.s.sol", "--rpc-url", "http://anvil-a:8545", "--broadcast"]
+    depends_on: [anvil-a]
+
+  migrate:
+    build: { context: ., dockerfile: Dockerfile }
+    environment: *app-env
+    volumes: ["./contracts/deployments:/app/contracts/deployments:ro"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      contracts-deploy:
+        condition: service_completed_successfully
+    command: ["sh", "-c", "pnpm db:migrate && pnpm db:seed"]
+
+  gateway:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/gateway", "start"]
+    environment:
+      <<: *app-env
+      GATEWAY_PORT: "8080"
+      # Trust the mock TEE's DEV attestation root and its one allowed measurement (sealed model: mock/sealed-chat).
+      ATTESTATION_ROOTS: '{"mock-tee":"MCowBQYDK2VwAyEA0PGTsyJ1g5cOAp6DKUR5k3mCdz13klCHZwpQER5ScOc="}'
+      SEALED_MEASUREMENTS: "fa4f107825f7322fa47d1375e09657bac083bb6e02e9242178e502b10cf23c6d"
+    ports: ["8080:8080"]
+
+  api:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/api", "start"]
+    environment:
+      <<: *app-env
+      API_PORT: "8081"
+    ports: ["8081:8081"]
+
+  worker:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/worker", "start"]
+
+  scheduler:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/scheduler", "start"]
+
+  indexer:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/indexer", "start"]
+
+  sweeper:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/sweeper", "start"]
+    environment:
+      <<: *app-env
+      # Anvil dev keys (public; local chains only). Deploy.s.sol makes account #0 the factory's sweeper on local chains.
+      SWEEPER_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+      GAS_FUNDER_PRIVATE_KEY: "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
+      SWEEP_DRY_RUN: "false"
+
+  # Token economy: revenue split, holder-credit epochs, billing commitments, buyback/burn.
+  keeper:
+    <<: *app
+    command: ["pnpm", "--filter", "@gw/keeper", "start"]
+    environment:
+      <<: *app-env
+      ECONOMY_HOME_CHAIN_ID: "31337"
+      # Anvil dev account #0 (public key; local only). Deploy.s.sol gives it POSTER/COMMITTER/KEEPER/BUYBACK locally.
+      KEEPER_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+      REVENUE_SPLIT_BPS: "provider:5000,treasury:2500,buyback:1250,holder:1250"
+      TOKEN_PAYMENT_ROUTE: burn
+
+volumes:
+  pgdata: {}
+  s3data: {}

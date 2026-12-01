@@ -1,0 +1,29 @@
+{
+  "name": "@gw/media",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/auth": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/pricing": "workspace:*",
+    "@gw/providers": "workspace:*",
+    "@gw/queue": "workspace:*",
+    "@gw/router": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@gw/mock-provider": "workspace:*"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "billingCommitment": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
+  "buybackBurner": "0x9A676e781A523b5d0C0e43731313A708CB607508",
+  "chainId": 31337,
+  "creditDistributor": "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
+  "deployedAt": 1795834806,
+  "forwarderFactory": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
+  "paymentRouter402": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+  "safe": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "stable": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "stakingVault": "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+  "startBlock": 0,
+  "timelock": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "token": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "treasury": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6"
+}

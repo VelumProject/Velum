@@ -1,0 +1,17 @@
+{
+  "name": "@gw/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Foundry project. Solidity deps come from npm (no git submodules); see foundry.toml remappings.",
+  "scripts": {
+    "build:sol": "forge build",
+    "test:sol": "forge test",
+    "coverage:sol": "forge coverage --report summary --no-match-coverage \"(test|script)/\"",
+    "snapshot:sol": "forge snapshot",
+    "fmt:sol": "forge fmt"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.7.0",
+    "@openzeppelin/contracts-upgradeable": "5.7.0"
+  }
+}

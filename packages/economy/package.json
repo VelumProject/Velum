@@ -1,0 +1,28 @@
+{
+  "name": "@gw/economy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/chain": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/onchain": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "@openzeppelin/merkle-tree": "1.0.8",
+    "drizzle-orm": "^0.45.4",
+    "viem": "2.58.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
+}

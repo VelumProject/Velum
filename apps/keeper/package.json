@@ -1,0 +1,24 @@
+{
+  "name": "@gw/keeper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@gw/chain": "workspace:*",
+    "@gw/crypto": "workspace:*",
+    "@gw/db": "workspace:*",
+    "@gw/economy": "workspace:*",
+    "@gw/ledger": "workspace:*",
+    "@gw/observability": "workspace:*",
+    "@gw/onchain": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "@gw/transparency": "workspace:*",
+    "bullmq": "^6.7.10",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1e2126" />
+    <title>Velum — private, pay-per-use AI</title>
+    <meta name="description" content="Velum is a private, pay-per-use AI gateway with an OpenAI-compatible API. Your IP, device and account are stripped before a request reaches the model." />
+    <meta property="og:title" content="Velum — private, pay-per-use AI" />
+    <meta property="og:description" content="Ask any model. Leave no trace of you. OpenAI-compatible API, public model list, status and docs." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:site" content="@runvelum" />
+  </head>
+  <body>
+    <div id="root">
+      <!-- Plain-HTML summary for crawlers and readers without JavaScript; the app replaces it on load.
+           The CA line is filled in by the web server from GET /api/token/snippet. -->
+      <main style="max-width: 760px; margin: 40px auto; padding: 0 20px; font: 16px/1.6 system-ui, sans-serif; color: #d6d9df; background: #1e2126">
+        <h1>Velum — private, pay-per-use AI</h1>
+        <p>Velum is an OpenAI-compatible AI gateway. Your IP, device and account are stripped before a request reaches the model, and prompts are not stored.</p>
+        {{httpInclude "/api/token/snippet"}}
+        <ul>
+          <li>API base URL: <code>https://runvelum.xyz/v1</code></li>
+          <li><a href="/docs/">API documentation</a></li>
+          <li><a href="/v1/models">Live model list</a> (no key needed)</li>
+          <li><a href="/api/status">Public status: build, services, models, retention</a></li>
+          <li><a href="/api/openapi.json">OpenAPI specification</a></li>
+          <li><a href="https://x.com/runvelum">X: @runvelum</a></li>
+        </ul>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

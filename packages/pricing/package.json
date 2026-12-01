@@ -1,0 +1,22 @@
+{
+  "name": "@gw/pricing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gw/db": "workspace:*",
+    "@gw/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "gpt-tokenizer": "4.1.2"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
+}
