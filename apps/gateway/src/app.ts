@@ -106,9 +106,12 @@ export function buildGatewayApp(d: GatewayDeps) {
 
       // Anonymous tokens reserved by a request that never reached settlement (validation error, 4xx, ...) are
       // released so they stay spendable. Streams settle themselves (every exit path of streamChat settles).
-      v1.addHook('onResponse', async (req) => {
+      // onSend, not onResponse: the release must finish BEFORE the client sees the reply, otherwise a client that
+      // retries at once with the same tokens races the release and is wrongly refused as a double spend (409).
+      v1.addHook('onSend', async (req, _reply, payload) => {
         const p = req.principal;
         if (p?.kind === 'anon' && !p.redemption.closed && !p.streaming) await d.anon?.release(p.redemption).catch((err) => req.log.error({ err }, 'anon release failed'));
+        return payload;
       });
 
       v1.get('/models', async (req) => listModels(d, req));
