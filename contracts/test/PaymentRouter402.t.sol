@@ -16,9 +16,6 @@ contract PaymentRouter402Test is TestBase {
     uint256 internal payerKey = 0xB0B;
     address internal payer;
 
-    bytes32 internal constant PERMIT_TYPEHASH =
-        keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)");
-
     function setUp() public {
         vm.warp(1_790_000_000);
         admin = makeAddr("safe");
@@ -72,29 +69,18 @@ contract PaymentRouter402Test is TestBase {
         pr.settleWithAuthorization(address(usd), payer, 1e6, 0, block.timestamp - 1, req, v, r, s);
     }
 
-    function _permit(uint256 value, uint256 deadline) internal view returns (uint8, bytes32, bytes32) {
-        bytes32 digest = keccak256(
-            abi.encodePacked(
-                "\x19\x01",
-                usd.DOMAIN_SEPARATOR(),
-                keccak256(abi.encode(PERMIT_TYPEHASH, payer, address(pr), value, usd.nonces(payer), deadline))
-            )
+    function test_AllowanceAloneCannotBePulled() public {
+        // a payer who approved the router (any amount) cannot be charged without a fresh EIP-3009 signature:
+        // there is no permit / transferFrom path at all
+        vm.prank(payer);
+        usd.approve(address(pr), type(uint256).max);
+        vm.prank(settler);
+        vm.expectRevert(); // rejected by the token's signature check, whatever the exact error
+        pr.settleWithAuthorization(
+            address(usd), payer, 5e6, 0, block.timestamp + 60, keccak256("no-sig"), 27, bytes32(0), bytes32(0)
         );
-        return vm.sign(payerKey, digest);
-    }
-
-    function test_PermitPathAndFrontRunTolerance() public {
-        uint256 deadline = block.timestamp + 300;
-        (uint8 v, bytes32 r, bytes32 s) = _permit(3e6, deadline);
-        // a third party front-runs the permit: settlement must still succeed
-        usd.permit(payer, address(pr), 3e6, deadline, v, r, s);
-        vm.prank(settler);
-        pr.settleWithPermit(address(usd), payer, 3e6, deadline, keccak256("p1"), v, r, s);
-        assertEq(usd.balanceOf(treasury), 3e6);
-        // no allowance left and a bogus signature: refused
-        vm.prank(settler);
-        vm.expectRevert(PaymentRouter402.InsufficientAllowance.selector);
-        pr.settleWithPermit(address(usd), payer, 3e6, deadline, keccak256("p2"), v, r, s);
+        assertEq(usd.balanceOf(treasury), 0);
+        assertEq(usd.balanceOf(payer), 100e6);
     }
 
     function test_Guards() public {
@@ -103,7 +89,7 @@ contract PaymentRouter402Test is TestBase {
         vm.expectRevert(abi.encodeWithSelector(PaymentRouter402.TokenNotAccepted.selector, address(0xdead)));
         pr.settleWithAuthorization(address(0xdead), payer, 1, 0, 0, req, 0, 0, 0);
         vm.expectRevert(PaymentRouter402.ZeroAmount.selector);
-        pr.settleWithPermit(address(usd), payer, 0, 0, req, 0, 0, 0);
+        pr.settleWithAuthorization(address(usd), payer, 0, 0, 0, req, 0, 0, 0);
         vm.stopPrank();
         bytes32 role = pr.SETTLER_ROLE();
         vm.prank(payer);
@@ -122,9 +108,6 @@ contract PaymentRouter402Test is TestBase {
         vm.prank(settler);
         vm.expectRevert(Pausable.EnforcedPause.selector);
         pr.settleWithAuthorization(address(usd), payer, 1, 0, 0, bytes32(0), 0, 0, 0);
-        vm.prank(settler);
-        vm.expectRevert(Pausable.EnforcedPause.selector);
-        pr.settleWithPermit(address(usd), payer, 1, 0, bytes32(0), 0, 0, 0);
         vm.startPrank(admin);
         pr.unpause();
         vm.expectEmit();

@@ -7,6 +7,7 @@ import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC2
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 /// @notice Uniswap-V2-style router (most DEXes on EVM L2s expose this shape or an adapter for it).
 interface IDexRouter {
@@ -100,9 +101,11 @@ contract BuybackBurner is AccessControl, Pausable, ReentrancyGuard {
         path[1] = address(platformToken);
         uint256 before = platformToken.balanceOf(address(this));
         stable.forceApprove(address(router), amountIn);
-        router.swapExactTokensForTokens(amountIn, minOut, path, address(this), deadline);
+        uint256[] memory amounts = router.swapExactTokensForTokens(amountIn, minOut, path, address(this), deadline);
         stable.forceApprove(address(router), 0);
-        burned = platformToken.balanceOf(address(this)) - before;
+        // count the smaller of what the router reports and what actually arrived: a fee-on-transfer token or a
+        // misreporting router can't make us account (or burn) more than we really hold from this swap
+        burned = Math.min(platformToken.balanceOf(address(this)) - before, amounts[amounts.length - 1]);
         if (burned < minOut) revert InsufficientOutput(burned, minOut);
 
         platformToken.burn(burned);
@@ -114,7 +117,7 @@ contract BuybackBurner is AccessControl, Pausable, ReentrancyGuard {
     /// @notice Burn platform tokens received directly (users paying with the token, Phase 7).
     function burnHeld() external nonReentrant onlyRole(KEEPER_ROLE) whenNotPaused returns (uint256 amount) {
         amount = platformToken.balanceOf(address(this));
-        if (amount == 0) revert ZeroAmount();
+        if (amount < 1) revert ZeroAmount();
         platformToken.burn(amount);
         totalBurned += amount;
         emit Burned(amount);

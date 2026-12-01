@@ -97,20 +97,22 @@ contract StakingVault is
 
     // ------------------------------------------------------------------ tiers
 
+    // Tier tables packed into one constant each (tier i in slot i): 4 tiers, no per-tier branches.
+    // lock durations in seconds, 32 bits per slot: 0, 30 days, 90 days, 180 days
+    uint256 private constant LOCK_TABLE =
+        (uint256(180 days) << 96) | (uint256(90 days) << 64) | (uint256(30 days) << 32);
+    // multipliers in bps, 16 bits per slot: 10_000, 12_500, 15_000, 20_000
+    uint256 private constant MULT_TABLE = (20_000 << 48) | (15_000 << 32) | (12_500 << 16) | 10_000;
+    uint8 private constant MAX_TIER = 3;
+
     function lockDuration(uint8 tier) public pure returns (uint64) {
-        if (tier == 0) return 0;
-        if (tier == 1) return 30 days;
-        if (tier == 2) return 90 days;
-        if (tier == 3) return 180 days;
-        revert InvalidTier();
+        if (tier > MAX_TIER) revert InvalidTier();
+        return uint64((LOCK_TABLE >> (uint256(tier) * 32)) & 0xFFFFFFFF);
     }
 
     function multiplierBps(uint8 tier) public pure returns (uint256) {
-        if (tier == 0) return 10_000;
-        if (tier == 1) return 12_500;
-        if (tier == 2) return 15_000;
-        if (tier == 3) return 20_000;
-        revert InvalidTier();
+        if (tier > MAX_TIER) revert InvalidTier();
+        return (MULT_TABLE >> (uint256(tier) * 16)) & 0xFFFF;
     }
 
     function weightOf(uint256 amount, uint8 tier) public pure returns (uint256) {
@@ -231,7 +233,8 @@ contract StakingVault is
         }
         Checkpoint storage last = c[len - 1];
         uint256 newBalance = uint256(int256(uint256(last.balance)) + delta);
-        if (last.ts == nowTs) {
+        // checkpoints are only ever written at block.timestamp, so last.ts can't be in the future: >= means "same second"
+        if (last.ts >= nowTs) {
             last.balance = uint192(newBalance); // same second: cumulative unchanged
         } else {
             uint256 cum = last.cumulative + uint256(last.balance) * (nowTs - last.ts);

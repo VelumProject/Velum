@@ -152,7 +152,7 @@ All contracts use Foundry and Solidity 0.8.28 (cancun), with OpenZeppelin 5.7.0 
 | `MerkleCreditDistributor` (UUPS) | Per-epoch immutable roots. `claim` emits `Claimed` for the indexer (credit, not cash). Anyone or a relayer may submit; `claimMany` skips claims that were already made |
 | `BuybackBurner` | Swaps through a UniV2-style router. `minOut` must be within `maxDeviationBps` (≤ 20%) of the TWAP quote **and** the output is measured by balance difference. Everything received is burned. `burnHeld()` covers pay-with-token |
 | `BillingCommitment` | `commit(epoch, root, totalCalls, totalUsdMicro)` once per epoch. `verifyReceipt(...)` lets anyone check that a receipt was included |
-| `PaymentRouter402` | Account-less pay-per-request. EIP-3009 `receiveWithAuthorization` uses **nonce = requestId**, so a payment is bound to exactly one request and can't be front-run. EIP-2612 permit fallback tolerates the permit being front-run. Funds go straight to the treasury |
+| `PaymentRouter402` | Account-less pay-per-request. EIP-3009 `receiveWithAuthorization` uses **nonce = requestId**, so a payment is bound to exactly one request and can't be front-run. No EIP-2612 permit path (a permit does not bind the request, so a settler could pull leftover allowance). Funds go straight to the treasury |
 
 Pausable and AccessControl are on every contract that holds or moves value. UUPS is used only for the staking vault and the credit distributor.
 
