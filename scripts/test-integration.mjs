@@ -55,18 +55,30 @@ async function main() {
 }
 
 async function ensureBucket(endpoint, bucket) {
-  const { S3Client, CreateBucketCommand } = await import('@aws-sdk/client-s3');
+  const { S3Client, CreateBucketCommand, PutObjectCommand, DeleteObjectCommand } = await import('@aws-sdk/client-s3');
   const c = new S3Client({ endpoint, region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId: 'gwdev', secretAccessKey: 'gwdev-s3-secret' } });
-  for (let i = 0; i < 30; i++) {
+  let ready = false;
+  for (let i = 0; i < 30 && !ready; i++) {
     try {
       await c.send(new CreateBucketCommand({ Bucket: bucket }));
-      return;
+      ready = true;
     } catch (e) {
-      if (e?.name === 'BucketAlreadyOwnedByYou' || e?.name === 'BucketAlreadyExists') return;
-      await new Promise((r) => setTimeout(r, 500));
+      if (e?.name === 'BucketAlreadyOwnedByYou' || e?.name === 'BucketAlreadyExists') ready = true;
+      else await new Promise((r) => setTimeout(r, 500));
     }
   }
-  throw new Error('S3 server did not come up');
+  if (!ready) throw new Error('S3 server did not come up');
+  // warm-up: the first write makes SeaweedFS allocate a volume (seconds); do it before any test has a short timeout
+  for (let i = 0; i < 30; i++) {
+    try {
+      await c.send(new PutObjectCommand({ Bucket: bucket, Key: 'warmup', Body: 'ok' }));
+      await c.send(new DeleteObjectCommand({ Bucket: bucket, Key: 'warmup' }));
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  throw new Error('S3 server accepts no writes');
 }
 
 let code = 1;

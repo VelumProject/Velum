@@ -75,5 +75,6 @@ describe.each(stores)('ObjectStore contract (%s)', (_name, make) => {
     expect((await st.get(key))!.equals(data)).toBe(true);
     await st.delete(key);
     expect(await st.get(key)).toBeUndefined();
-  });
+    // a fresh S3 server (SeaweedFS in CI) allocates its first volume on the first write, which can take several seconds
+  }, 60_000);
 });
