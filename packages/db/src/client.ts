@@ -29,6 +29,12 @@ export function createPgDb(url: string, opts: { max?: number; applicationName?: 
     statement_timeout: 15_000,
     idle_in_transaction_session_timeout: 30_000,
   });
+  // An idle pooled connection that the server closes (Postgres restart, failover, DROP DATABASE ... FORCE in tests)
+  // is reported as a pool 'error' event; unhandled, it would crash the process. The pool drops that client by itself
+  // and the next query opens a new one, so a note on stderr is all that's needed here.
+  pool.on('error', (err) => {
+    process.stderr.write(`postgres pool: idle connection closed (${(err as { code?: string }).code ?? err.message})\n`);
+  });
   const db = drizzlePg(pool, { schema }) as unknown as Db;
   return {
     db,
