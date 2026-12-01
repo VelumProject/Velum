@@ -53,6 +53,9 @@ describe.each(healths)('HealthStore contract (%s)', (_name, make) => {
     const t = 10_000_000;
     for (let i = 0; i < 6; i++) await h.record(route, false, 100, t + i);
     expect((await h.get(route, t + 10)).state).toBe('open');
+    // the Redis store expires the open state with a real key TTL (PX openMs), not with the `now` argument,
+    // so let openMs (1s) pass in wall-clock time too
+    await new Promise((r) => setTimeout(r, 1_200));
     const later = t + 1_500;
     expect((await h.get(route, later)).state).toBe('half_open');
     const probes = await Promise.all([h.acquireProbe(route, later), h.acquireProbe(route, later), h.acquireProbe(route, later)]);
