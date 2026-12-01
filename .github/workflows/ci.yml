@@ -57,8 +57,16 @@ jobs:
         env:
           LOAD_STREAMS: '500'
         run: |
+          set -o pipefail
           sudo sysctl -w net.core.somaxconn=4096
-          pnpm test:integration
+          pnpm test:integration 2>&1 | tee test.log
+      - name: Publish the test failure summary as an annotation (readable without signing in)
+        if: failure()
+        run: |
+          s=$(sed 's/\x1b\[[0-9;]*m//g' test.log | grep -E 'FAIL|Error|error|failed|×|✗|AssertionError|expected' | grep -v 'Node.js 20' | tail -n 40)
+          [ -n "$s" ] || s=$(sed 's/\x1b\[[0-9;]*m//g' test.log | tail -n 40)
+          s="${s//'%'/'%25'}"; s="${s//$'\n'/'%0A'}"
+          echo "::error title=integration test failures::${s}"
 
   contracts:
     runs-on: ubuntu-24.04
@@ -81,7 +89,16 @@ jobs:
           forge coverage --report summary --no-match-coverage '(test|script)/' | tee coverage.txt
           grep -E '^\| Total +\| 100\.00% .*\| 100\.00% .*\| 100\.00% .*\| 100\.00% ' coverage.txt
       - name: Gas snapshot unchanged (update with `forge snapshot` when intended)
-        run: forge snapshot --check
+        run: |
+          set -o pipefail
+          forge snapshot --check 2>&1 | tee snapshot.log
+      - name: Publish the gas snapshot diff as an annotation (readable without signing in)
+        if: failure()
+        run: |
+          s=$(grep -E 'Diff in|consumed|Error|error' snapshot.log | head -n 30)
+          [ -n "$s" ] || s=$(tail -n 30 snapshot.log)
+          s="${s//'%'/'%25'}"; s="${s//$'\n'/'%0A'}"
+          echo "::error title=gas snapshot diff::${s}"
       - uses: crytic/slither-action@4fd765aeef19915d04ddf0be90c2930036a774d8 # v0.4.1
         with:
           target: contracts

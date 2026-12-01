@@ -1,6 +1,6 @@
 # Velum production: status & checklist
 
-## Sudah jalan di VPS (202.155.16.206)
+## Sudah jalan di VPS (<VPS_IP>)
 
 | Bagian | Status |
 |---|---|
