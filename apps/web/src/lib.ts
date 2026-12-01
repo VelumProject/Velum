@@ -15,6 +15,8 @@ export const tokenExplorerLink = (t: TokenInfo) => (t.explorer_url ? `${t.explor
 
 /** official X (Twitter) account, shown in the top bar and footer */
 export const X_URL = (import.meta.env.VITE_X_URL as string | undefined) || 'https://x.com/runvelum';
+/** public source code repository, shown next to the X link */
+export const GITHUB_URL = (import.meta.env.VITE_GITHUB_URL as string | undefined) || 'https://github.com/VelumProject/Velum';
 
 // ---------------------------------------------------------------- API client (same origin, cookie session)
 export class ApiError extends Error {
