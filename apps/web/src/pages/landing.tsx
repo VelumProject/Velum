@@ -22,13 +22,13 @@ export interface Status {
   pause_switches?: Record<string, { paused: boolean; reason: string | null }>;
 }
 
-const FAQ: Array<[string, string]> = [
+const faq = (onchain: boolean): Array<[string, string]> => [
   ['Do you store my prompts?', 'No. Requests live in memory while they are being answered. Generated media is encrypted, handed to you once, then deleted. The status page shows what is kept and for how long.'],
   ['What do the model providers see?', 'A request from us, under our pooled key, built from an allow-list of fields. Your IP, cookies, user agent and account never leave. Use the outgoing preview to see the exact request before it is sent.'],
   ['How am I charged?', 'Each call reserves its worst-case cost, then settles what was actually used and releases the rest in the same step. If the upstream fails before answering, the call is free.'],
   ['How do I pay?', `Deposit a stablecoin to your personal deposit address on any supported chain. It is credited after confirmations. Paying with ${TICKER} is also accepted, at a small discount to its time-weighted price.`],
-  [`What does staking ${TICKER} do?`, 'Every hour, part of the platform revenue goes to stakers, split by time-weighted stake, so staking for one minute earns one minute. Rewards are platform credit, claimable on chain.'],
-  ['Can I check any of this?', 'Yes. Every call has a receipt. Each day the receipts are committed to a contract, so you can prove yours was counted exactly as billed. The running build, retention and service health are public.'],
+  [`What does staking ${TICKER} do?`, `${onchain ? '' : 'Staking opens when the Elysium contracts go live (they are not deployed yet). From then on: '}Every hour, part of the platform revenue goes to stakers, split by time-weighted stake, so staking for one minute earns one minute. Rewards are platform credit, claimable on chain.`],
+  ['Can I check any of this?', `Yes. Every call has a receipt, and the running build, retention and service health are public. ${onchain ? 'Each day the receipts are committed to a contract, so you can prove yours was counted exactly as billed.' : 'Committing the receipts on chain each day starts when the Elysium contracts go live; the status page lists them once they are.'}`],
 ];
 
 /** Hero badge shown once an owner has set the token CA in /admin: live marker, full address, copy, explorer, buy. */
@@ -73,6 +73,8 @@ export function Landing() {
   const rates = (s?.models ?? []).map((m) => m.success_rate_24h).filter((x): x is number => x !== null);
   const avg = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
   const callsRetention = s?.retention.tables.find((t) => t.table === 'calls');
+  // on-chain claims are only made once the status page lists deployed contracts
+  const onchain = !!s?.contracts.length;
   useReveal();
   const paused = Object.entries(s?.pause_switches ?? {}).filter(([, v]) => v.paused);
 
@@ -135,7 +137,7 @@ export function Landing() {
                 Each one <span className="a2">on the record</span>.
               </h2>
             </div>
-            <p className="lead">Before anything is sent, the worst case is reserved. The request leaves without you in it. Then you pay for what was used and the rest goes back, with a receipt that is committed on chain every day.</p>
+            <p className="lead">Before anything is sent, the worst case is reserved. The request leaves without you in it. Then you pay for what was used and the rest goes back, with a receipt{onchain ? ' that is committed on chain every day' : '. Daily on-chain commitment of receipts starts when the Elysium contracts go live'}.</p>
           </div>
           <div className="grid3">
             <div className="step">
@@ -220,7 +222,7 @@ export function Landing() {
                   </div>
                   <div className="r">
                     <span>ON CHAIN</span>
-                    <b className="ok">daily root ✓</b>
+                    {onchain ? <b className="ok">daily root ✓</b> : <b className="dim">at contract launch</b>}
                   </div>
                 </div>
               </div>
@@ -265,7 +267,9 @@ export function Landing() {
               ['Outgoing preview', 'POST /v1/outgoing returns the exact upstream request, after redaction, without sending it or charging you.'],
               ['Public build', `The status page shows the running build${s ? ` (${s.build.git_sha.slice(0, 7)})` : ''}. Images are built reproducibly and pinned by digest.`],
               ['Visible retention', `Call metadata is deleted after ${callsRetention?.retention_days ?? 30} days. The oldest row and the last purge run are published.`],
-              ['Billing on chain', 'Each day, a Merkle root of every settled call is committed. Your receipt proof verifies against the contract.'],
+              onchain
+                ? ['Billing on chain', 'Each day, a Merkle root of every settled call is committed. Your receipt proof verifies against the contract.']
+                : ['Billing on chain · at launch', 'Not live yet. When the Elysium contracts are deployed, a Merkle root of every settled call is committed daily and the status page lists the contract.'],
             ].map(([t, d]) => (
               <div className="card" key={t} style={{ display: 'grid', gap: 10 }}>
                 <span className="label">{t}</span>
@@ -326,7 +330,7 @@ export function Landing() {
               <br />
               Earn credit <span className="a2">by the hour</span>.
             </h2>
-            <p className="lead">Part of each hour's revenue goes to stakers, by time-weighted stake. Longer locks weigh more. Part of revenue also buys back {TICKER} and burns it on chain.</p>
+            <p className="lead">Part of each hour's revenue goes to stakers, by time-weighted stake. Longer locks weigh more. Part of revenue also buys back {TICKER} and burns it on chain.{onchain ? '' : ' Staking opens when the contracts go live on Elysium.'}</p>
           </div>
           {token && (
             <div className="card" style={{ display: 'grid', gap: 12, marginBottom: 14 }}>
@@ -383,7 +387,7 @@ export function Landing() {
               .
             </p>
           </div>
-          <Faq items={FAQ} />
+          <Faq items={faq(onchain)} />
         </div>
       </section>
 

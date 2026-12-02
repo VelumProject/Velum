@@ -53,6 +53,7 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
   const [tokensPerCall, setTokensPerCall] = useState(1);
   const [att, setAtt] = useState<{ routable: boolean; routes: Array<{ provider: string; status: string; reason: string | null; report: { platform: string; measurement: string } | null }> }>();
   const abort = useRef<AbortController | null>(null);
+  const outRef = useRef<HTMLDivElement | null>(null);
 
   // issuer keys (public) for anonymous credits
   useEffect(() => {
@@ -112,6 +113,8 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
     setReceipt(undefined);
     const ac = new AbortController();
     abort.current = ac;
+    // bring the answer area into view at once, so the reply is seen as it streams in
+    requestAnimationFrame(() => outRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     try {
       const { h, spend, change } = await authHeaders(auth, tokensPerCall, issuer);
       if (mode === 'preview') {
@@ -153,7 +156,7 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
         return;
       }
       // chat, streamed
-      const r = await fetch('/v1/chat/completions', { method: 'POST', headers: h, signal: ac.signal, body: JSON.stringify({ model, stream: true, stream_options: { include_usage: true }, max_tokens: 256, messages: [{ role: 'user', content: prompt }] }) });
+      const r = await fetch('/v1/chat/completions', { method: 'POST', headers: h, signal: ac.signal, body: JSON.stringify({ model, stream: true, stream_options: { include_usage: true }, max_tokens: 512, messages: [{ role: 'user', content: prompt }] }) });
       if (!r.ok) {
         await settleAnon(spend, change, r.status, undefined);
         const j = await r.json();
@@ -164,6 +167,7 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
       let buf = '';
       let text = '';
       let rc: Receipt | undefined;
+      let finish: string | undefined;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -177,10 +181,12 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
             const j = JSON.parse(ev.slice(6));
             if (j.error) throw new Error(j.error.message);
             text += j.choices?.[0]?.delta?.content ?? '';
+            finish = j.choices?.[0]?.finish_reason ?? finish;
             setOut(text);
           }
         }
       }
+      if (!text.trim()) setErr(`The model finished without any text${finish ? ` (finish reason: ${finish})` : ''}. Try again or pick another model.`);
       setReceipt(rc);
       await settleAnon(spend, change, rc ? 200 : 500, rc?.anon_change);
     } catch (e) {
@@ -286,15 +292,16 @@ export function Playground({ trialOnly = false }: { trialOnly?: boolean }) {
             ))}
           </div>
         )}
-        {err && <div className="notice bad">{err}</div>}
-        {(out || img) && (
-          <div style={{ display: 'grid', gap: 10 }}>
-            {img && <img src={img} alt="Generated result" style={{ maxWidth: 320, borderRadius: 10, border: '1px solid var(--line-2)', imageRendering: 'pixelated' }} />}
-            <pre className="mono" style={{ margin: 0, padding: 14, borderRadius: 10, background: 'var(--bg-2)', border: '1px solid var(--line)', whiteSpace: 'pre-wrap', fontSize: 13, maxHeight: 420, overflow: 'auto' }}>
+        <div ref={outRef} aria-live="polite" aria-label="Model answer" style={{ display: 'grid', gap: 10 }}>
+          {err && <div className="notice bad">{err}</div>}
+          {busy && !out && !img && mode !== 'preview' && <div className="muted" style={{ fontSize: 13 }}>Waiting for the first token…</div>}
+          {img && <img src={img} alt="Generated result" style={{ maxWidth: 320, borderRadius: 10, border: '1px solid var(--line-2)', imageRendering: 'pixelated' }} />}
+          {out && (
+            <pre className="mono answer" style={{ margin: 0, padding: 14, borderRadius: 10, background: 'var(--bg-2)', border: '1px solid var(--line)', whiteSpace: 'pre-wrap', fontSize: 13, maxHeight: 420, overflow: 'auto' }}>
               {out}
             </pre>
-          </div>
-        )}
+          )}
+        </div>
         {receipt && (
           <div className="receipt" style={{ maxWidth: 'none' }}>
             <div className="r">
