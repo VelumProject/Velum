@@ -128,9 +128,10 @@ export async function seed(db: Db, opts: SeedOptions): Promise<{ demoAccountId?:
       { modelId: 'mock/embed', version: 1, inPer1m: usdToMicro('0.02'), outPer1m: 0n },
       { modelId: 'mock/image', version: 1, inPer1m: 0n, outPer1m: 0n, unitPrice: usdToMicro('0.04') },
       { modelId: 'mock/sealed-chat', version: 1, inPer1m: usdToMicro('0.5'), outPer1m: usdToMicro('1.5') },
-      { modelId: 'anthropic/claude-opus-5-5', version: 1, inPer1m: usdToMicro('4'), outPer1m: usdToMicro('20'), listPrice: usdToMicro('4'), listSource: 'anthropic' },
-      { modelId: 'anthropic/claude-sonnet-5-5', version: 1, inPer1m: usdToMicro('2'), outPer1m: usdToMicro('10'), listPrice: usdToMicro('2'), listSource: 'anthropic' },
-      { modelId: 'anthropic/claude-haiku-5-5', version: 1, inPer1m: usdToMicro('0.1'), outPer1m: usdToMicro('0.5'), listPrice: usdToMicro('0.1'), listSource: 'anthropic' },
+      // sell price = Anthropic list price (routes' cost below) + 25%
+      { modelId: 'anthropic/claude-opus-5-5', version: 1, inPer1m: usdToMicro('5'), outPer1m: usdToMicro('25'), listPrice: usdToMicro('4'), listSource: 'anthropic' },
+      { modelId: 'anthropic/claude-sonnet-5-5', version: 1, inPer1m: usdToMicro('2.5'), outPer1m: usdToMicro('12.5'), listPrice: usdToMicro('2'), listSource: 'anthropic' },
+      { modelId: 'anthropic/claude-haiku-5-5', version: 1, inPer1m: usdToMicro('0.125'), outPer1m: usdToMicro('0.625'), listPrice: usdToMicro('0.1'), listSource: 'anthropic' },
     ] satisfies Array<typeof modelPrices.$inferInsert>;
   await db
     .insert(modelPrices)
