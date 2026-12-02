@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { ChatChunk, ChatRequest } from '@gw/shared';
-import { AnthropicAdapter, GoogleAdapter, parseSse, ProviderError, toAnthropic, toGemini, type UpstreamTarget } from '../src/index.ts';
+import { AnthropicAdapter, GoogleAdapter, OpenAiCompatAdapter, parseSse, ProviderError, toAnthropic, toGemini, type UpstreamTarget } from '../src/index.ts';
 
 let seen: { url: string; headers: IncomingHttpHeaders; body: Record<string, unknown> }[] = [];
 let server: Server;
@@ -248,5 +248,16 @@ describe('SSE parser', () => {
         ]);
       }),
     );
+  });
+});
+
+describe('OpenAI-compatible adapter on NVIDIA', () => {
+  const msg = { model: 'x', messages: [{ role: 'user' as const, content: 'hi' }], max_tokens: 64 } as ChatRequest;
+  const target = (baseUrl: string, upstreamModel: string) => ({ providerId: 'nvidia', baseUrl, upstreamModel, apiKey: 'k' }) as UpstreamTarget;
+  it('turns Nemotron thinking off on NVIDIA hosts only', () => {
+    const a = new OpenAiCompatAdapter();
+    expect(a.prepareChat(msg, target('https://integrate.api.nvidia.com/v1', 'nvidia/nemotron-3.5-lightning-30b-a3b')).body).toMatchObject({ chat_template_kwargs: { enable_thinking: false } });
+    expect(a.prepareChat(msg, target('https://integrate.api.nvidia.com/v1', 'mistralai/mistral-large-4-1t-a52b')).body).not.toHaveProperty('chat_template_kwargs');
+    expect(a.prepareChat(msg, target('http://127.0.0.1:11434/v1', 'nemotron-mini')).body).not.toHaveProperty('chat_template_kwargs');
   });
 });

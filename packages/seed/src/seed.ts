@@ -113,7 +113,7 @@ export async function seed(db: Db, opts: SeedOptions): Promise<{ demoAccountId?:
       // List prices mirror Anthropic's published per-1M-token rates; the platform's own sell price is the operator's call.
       { id: 'anthropic/claude-opus-5-5', name: 'Claude Opus 5.5', maker: 'anthropic', kind: 'chat', context: 1_000_000, maxOutput: 32_000, family: 'anthropic', tools: true, vision: true, enabled: false },
       { id: 'anthropic/claude-sonnet-5-5', name: 'Claude Sonnet 5.5', maker: 'anthropic', kind: 'chat', context: 1_000_000, maxOutput: 32_000, family: 'anthropic', tools: true, vision: true, enabled: false },
-      { id: 'anthropic/claude-haiku-5-5', name: 'Claude Haiku 5.5', maker: 'anthropic', kind: 'chat', context: 1_000_000, maxOutput: 32_000, family: 'anthropic', tools: true, vision: true, enabled: false },
+      { id: 'anthropic/claude-haiku-5-5', name: 'Claude Haiku 5.5', maker: 'anthropic', kind: 'chat', context: 1_000_000, maxOutput: 32_000, family: 'anthropic', tools: true, vision: true, freeTrial: true, enabled: false },
     ] satisfies Array<typeof modelCatalog.$inferInsert>;
   // production: never any mock model; Anthropic models switch on once a pooled Anthropic key is configured
   await db
@@ -195,6 +195,8 @@ export async function seed(db: Db, opts: SeedOptions): Promise<{ demoAccountId?:
 
   // NVIDIA API catalog (build.nvidia.com, OpenAI-compatible): enabled once a pooled 'nvidia' key is configured.
   // Hosted on NVIDIA's free developer credits, so upstream cost is recorded as 0; sell price is a low placeholder.
+  // `free` puts a model in the free trial (landing-page chat): only ones that answer reliably on the free key.
+  // Mistral Large 4 hung for 100+ s on 2026-12-02, so it stays paid-only.
   if (prod) {
     const nvidiaOn = (opts.keyedProviders ?? []).includes('nvidia');
     const base = 'https://integrate.api.nvidia.com/v1';
@@ -205,8 +207,8 @@ export async function seed(db: Db, opts: SeedOptions): Promise<{ demoAccountId?:
     // model ids as listed by https://integrate.api.nvidia.com/v1/models (Dec 2026); retired ids answer 410.
     // Tested through the gateway on 2026-12-01: these two answer; z-ai/glm-5.3-flash timed out and
     // moonshotai/kimi-k3.1-pro failed upstream on the free key, so they are left out.
-    const nv: Array<{ id: string; upstream: string; name: string; context: number; kind?: 'chat' | 'embedding' }> = [
-      { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', upstream: 'nvidia/nemotron-3.5-lightning-30b-a3b', name: 'Nemotron 3.5 Lightning 30B', context: 128_000 },
+    const nv: Array<{ id: string; upstream: string; name: string; context: number; kind?: 'chat' | 'embedding'; free?: boolean }> = [
+      { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', upstream: 'nvidia/nemotron-3.5-lightning-30b-a3b', name: 'Nemotron 3.5 Lightning 30B', context: 128_000, free: true },
       { id: 'nvidia/mistral-large-4', upstream: 'mistralai/mistral-large-4-1t-a52b', name: 'Mistral Large 4', context: 128_000 },
       { id: 'nvidia/nemotron-3.5-embed-1b', upstream: 'nvidia/nemotron-3.5-embed-1b', name: 'Nemotron 3.5 Embed 1B', context: 8_192, kind: 'embedding' },
     ];
@@ -222,9 +224,9 @@ export async function seed(db: Db, opts: SeedOptions): Promise<{ demoAccountId?:
         .values(
           embed
             ? { id: m.id, name: m.name, maker: 'nvidia', kind: 'embedding', context: m.context, family: 'openai', enabled: nvidiaOn }
-            : { id: m.id, name: m.name, maker: 'nvidia', kind: 'chat', context: m.context, maxOutput: 4_096, family: 'openai', tools: true, enabled: nvidiaOn },
+            : { id: m.id, name: m.name, maker: 'nvidia', kind: 'chat', context: m.context, maxOutput: 4_096, family: 'openai', tools: true, freeTrial: !!m.free, enabled: nvidiaOn },
         )
-        .onConflictDoUpdate({ target: modelCatalog.id, set: { enabled: nvidiaOn } });
+        .onConflictDoUpdate({ target: modelCatalog.id, set: { enabled: nvidiaOn, freeTrial: !!m.free } });
       await db
         .insert(modelPrices)
         .values({ modelId: m.id, version: 1, inPer1m: usdToMicro(embed ? '0.01' : '0.20'), outPer1m: embed ? 0n : usdToMicro('0.40') })

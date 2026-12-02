@@ -42,6 +42,10 @@ export class OpenAiCompatAdapter implements ProviderAdapter {
     const { model: _m, max_completion_tokens: _mc, stream_options: _so, n: _n, ...rest } = req;
     const body: Record<string, unknown> = { ...rest, model: t.upstreamModel, max_tokens: req.max_tokens };
     if (req.stream) body.stream_options = { include_usage: true };
+    // NVIDIA's hosted Nemotron models think before answering by default. That reasoning is billed as output but
+    // never returned (the gateway relays `content` only), so a small max_tokens is spent before any answer appears.
+    // Turn it off there; the reply is the same answer, far sooner and cheaper.
+    if (/(^|\.)api\.nvidia\.com$/.test(new URL(t.baseUrl).hostname) && /nemotron/i.test(t.upstreamModel)) body.chat_template_kwargs = { enable_thinking: false };
     return {
       method: 'POST',
       url: `${t.baseUrl.replace(/\/$/, '')}/chat/completions`,
